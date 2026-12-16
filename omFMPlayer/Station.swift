@@ -6,6 +6,14 @@ struct Station: Identifiable, Equatable {
     let url: URL            // HLS .m3u8
     let subtitle: String
     let colors: [Color]
+
+    var artworkName: String {
+        switch id {
+        case "stream": return "station_main"
+        case "cdp": return "station_cdp"
+        default: return "station_\(id)"
+        }
+    }
 }
 
 extension Station {

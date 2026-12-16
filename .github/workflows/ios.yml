@@ -1,0 +1,65 @@
+name: iOS build and tests
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select available iPhone simulator
+        shell: bash
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available -j > /tmp/radio-devices.json
+          python3 - <<'PY'
+          import json, os
+          devices = json.load(open('/tmp/radio-devices.json'))['devices']
+          candidates = [d for runtime, ds in devices.items() if 'iOS' in runtime for d in ds if d.get('isAvailable') and 'iPhone' in d['name']]
+          if not candidates:
+              raise SystemExit('No available iPhone simulator')
+          candidates.sort(key=lambda d: ('Pro' not in d['name'], d['name']), reverse=False)
+          device = candidates[0]
+          print('Testing on', device['name'], device['udid'])
+          with open(os.environ['GITHUB_ENV'], 'a') as out:
+              out.write('RADIO_SIMULATOR=' + device['udid'] + '\n')
+          PY
+      - name: Build and run unit and UI tests
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project omFMPlayer.xcodeproj \
+            -scheme omFMPlayer \
+            -destination "platform=iOS Simulator,id=$RADIO_SIMULATOR" \
+            -parallel-testing-enabled NO \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee xcodebuild.log
+      - name: Export screenshots
+        if: always()
+        run: |
+          if [ -d TestResults.xcresult ]; then
+            xcrun xcresulttool export attachments --path TestResults.xcresult --output-path screenshots || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-test-results
+          path: |
+            xcodebuild.log
+            TestResults.xcresult
+            screenshots
+          retention-days: 14

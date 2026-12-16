@@ -1,24 +1,22 @@
 import SwiftUI
-import AVFoundation
 
 @main
 struct omFMPlayerApp: App {
-    init() { configureAudioSession() }
+    @AppStorage("appearance") private var appearance = AppearanceMode.system.rawValue
+
+    init() {
+        // UI tests start from a known state without changing normal launches.
+        if ProcessInfo.processInfo.arguments.contains("--uitesting-reset") {
+            UserDefaults.standard.removeObject(forKey: "appearance")
+            UserDefaults.standard.removeObject(forKey: "lastStationID")
+        }
+    }
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environmentObject(RadioPlayer.shared)
+                .preferredColorScheme((AppearanceMode(rawValue: appearance) ?? .system).colorScheme)
         }
-    }
-}
-
-private func configureAudioSession() {
-    do {
-        let s = AVAudioSession.sharedInstance()
-        try s.setCategory(.playback, mode: .default, policy: .longFormAudio)
-        try s.setActive(true)
-    } catch {
-        print("Audio session error:", error)
     }
 }
