@@ -222,10 +222,16 @@ struct ArtworkDisc: View {
                 }
             }
         }
-        .frame(width: side - 24, height: side - 24)
+        .frame(width: side - 38, height: side - 38)
         .clipShape(Circle())
         .overlay { Circle().strokeBorder(palette.edge, lineWidth: 1) }
-        .padding(12)
+        .padding(6)
+        .background {
+            Circle().fill(palette.inset
+                .shadow(.inner(color: palette.shadow, radius: 6, x: 3, y: 4))
+                .shadow(.inner(color: palette.highlight, radius: 4, x: -3, y: -3)))
+        }
+        .padding(13)
         .softSurface(radius: side / 2)
         .accessibilityHidden(true)
     }
@@ -357,20 +363,9 @@ struct StationsView: View {
             .padding(.horizontal, 13).padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 72)
             .contentShape(RoundedRectangle(cornerRadius: 18))
-            .background {
-                if active {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(palette.inset.shadow(.inner(color: palette.shadow.opacity(0.6), radius: 5, x: 2, y: 3)))
-                }
-            }
-            .overlay {
-                if active {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(palette.edge, lineWidth: 0.75)
-                }
-            }
+            .softSurface(radius: 18, inset: active)
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(station.title), \(station.subtitle)")
         .accessibilityValue(active ? "Выбрана" : "")
         .accessibilityAddTraits(active ? .isSelected : [])

@@ -84,7 +84,6 @@ struct RadioSettingsView: View {
             .contentShape(RoundedRectangle(cornerRadius: 18))
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(mode.title)
         .accessibilityValue(selected ? "Выбрана" : "")
         .accessibilityAddTraits(selected ? .isSelected : [])

@@ -31,16 +31,16 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 struct RadioPalette {
     let isDark: Bool
     init(_ scheme: ColorScheme) { isDark = scheme == .dark }
-    var backgroundTop: Color { Color(hex: isDark ? 0x333B43 : 0xF2F5F6) }
-    var backgroundBottom: Color { Color(hex: isDark ? 0x22272D : 0xDDE6E8) }
-    var surfaceTop: Color { Color(hex: isDark ? 0x333A42 : 0xF1F5F6) }
-    var surfaceBottom: Color { Color(hex: isDark ? 0x292F36 : 0xE2EAEC) }
-    var inset: Color { Color(hex: isDark ? 0x242B32 : 0xD9E3E6) }
+    var backgroundTop: Color { Color(hex: isDark ? 0x343C45 : 0xE8EEF1) }
+    var backgroundBottom: Color { Color(hex: isDark ? 0x2C333B : 0xDDE6EA) }
+    var surfaceTop: Color { Color(hex: isDark ? 0x3E4853 : 0xF4F8FA) }
+    var surfaceBottom: Color { Color(hex: isDark ? 0x29313A : 0xCDD9E0) }
+    var inset: Color { Color(hex: isDark ? 0x283039 : 0xD3DFE5) }
     var text: Color { Color(hex: isDark ? 0xF4F6F7 : 0x202F38) }
-    var secondary: Color { Color(hex: isDark ? 0xB8C3CD : 0x526670) }
-    var edge: Color { Color.white.opacity(isDark ? 0.09 : 0.8) }
-    var highlight: Color { Color(hex: isDark ? 0x607080 : 0xFFFFFF).opacity(isDark ? 0.17 : 0.85) }
-    var shadow: Color { Color(hex: isDark ? 0x10151B : 0x8CA2AE).opacity(isDark ? 0.55 : 0.27) }
+    var secondary: Color { Color(hex: isDark ? 0xC1CBD4 : 0x485D69) }
+    var edge: Color { Color.white.opacity(isDark ? 0.15 : 0.85) }
+    var highlight: Color { Color(hex: isDark ? 0x66798D : 0xFFFFFF).opacity(isDark ? 0.38 : 1) }
+    var shadow: Color { Color(hex: isDark ? 0x11171D : 0x8198A8).opacity(isDark ? 0.85 : 0.48) }
     var accent: Color { Color(hex: 0xFF713E) }
     /// Darker orange preserves contrast for small text on the light surface.
     var accentText: Color { Color(hex: isDark ? 0xFF986F : 0xAC3B12) }
@@ -77,19 +77,25 @@ struct SoftSurface: ViewModifier {
             .background {
                 if inset {
                     shape.fill(palette.inset
-                        .shadow(.inner(color: palette.shadow.opacity(0.6), radius: 4, x: 2, y: 2))
-                        .shadow(.inner(color: palette.highlight.opacity(0.5), radius: 3, x: -2, y: -2)))
+                        .shadow(.inner(color: palette.shadow, radius: 7, x: 5, y: 5))
+                        .shadow(.inner(color: palette.highlight, radius: 5, x: -4, y: -4)))
                 } else {
-                    shape.fill(palette.surface)
-                        .shadow(color: palette.shadow, radius: 10, x: 5, y: 7)
-                        .shadow(color: palette.highlight, radius: 8, x: -4, y: -4)
+                    shape.fill(palette.surface
+                        .shadow(.inner(color: Color.white.opacity(palette.isDark ? 0.07 : 0.5), radius: 2, x: 1, y: 1))
+                        .shadow(.inner(color: palette.shadow.opacity(0.22), radius: 2, x: -1, y: -1)))
+                        .shadow(color: palette.shadow, radius: 9, x: 8, y: 9)
+                        .shadow(color: palette.highlight, radius: 8, x: -6, y: -6)
                 }
             }
             .overlay {
-                shape.strokeBorder(
-                    contrast == .increased ? palette.secondary.opacity(0.7) : palette.edge,
-                    lineWidth: contrast == .increased ? 1.5 : 0.75
-                )
+                if contrast == .increased {
+                    shape.strokeBorder(palette.secondary.opacity(0.7), lineWidth: 1.5)
+                } else {
+                    shape.strokeBorder(LinearGradient(
+                        colors: inset ? [Color.clear, palette.edge.opacity(0.7)] : [palette.edge, Color.clear, palette.shadow.opacity(0.2)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ), lineWidth: 0.8)
+                }
             }
     }
 }
@@ -120,13 +126,19 @@ struct OrangeButtonStyle: ButtonStyle {
             .foregroundStyle(Color.white)
             .background {
                 Circle()
+                    .fill(palette.inset
+                        .shadow(.inner(color: palette.shadow, radius: 5, x: 3, y: 3))
+                        .shadow(.inner(color: palette.highlight, radius: 4, x: -3, y: -3)))
+                    .padding(-7)
+                Circle()
                     .fill(LinearGradient(
-                        colors: [Color(red: 1, green: 0.45, blue: 0.24), Color(red: 0.87, green: 0.29, blue: 0.11)],
+                        colors: [Color(red: 1, green: 0.49, blue: 0.24), Color(red: 0.86, green: 0.25, blue: 0.08)],
                         startPoint: configuration.isPressed ? .bottomTrailing : .topLeading,
                         endPoint: configuration.isPressed ? .topLeading : .bottomTrailing
                     ))
                     .overlay { Circle().strokeBorder(.white.opacity(0.28), lineWidth: 1) }
-                    .shadow(color: palette.shadow, radius: configuration.isPressed ? 3 : 10, x: 0, y: configuration.isPressed ? 2 : 7)
+                    .shadow(color: palette.shadow, radius: configuration.isPressed ? 2 : 6, x: 3, y: configuration.isPressed ? 1 : 5)
+                    .padding(configuration.isPressed ? 2 : 0)
             }
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
