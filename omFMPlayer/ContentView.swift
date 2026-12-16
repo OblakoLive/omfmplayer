@@ -88,6 +88,7 @@ struct ContentView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("omFM Radio")
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             Spacer(minLength: 8)
             AirPlayButton(tint: UIColor(palette.text))
                 .frame(width: 48, height: 48)

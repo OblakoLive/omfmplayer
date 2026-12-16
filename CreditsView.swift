@@ -19,7 +19,6 @@ private let thanks: [Contributor] = [
 ]
 
 struct CreditsView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     private var palette: RadioPalette { RadioPalette(scheme) }
     private var version: String {
@@ -50,14 +49,14 @@ struct CreditsView: View {
 
                 Section("Команда") {
                     ForEach(coreTeam) { c in
-                        ContributorRow(c: c)     // ← добавили c:
+                        ContributorRow(c: c)
                     }
                 }
 
                 if !thanks.isEmpty {
                     Section("Спасибо") {
                         ForEach(thanks) { c in
-                            ContributorRow(c: c) // ← добавили c:
+                            ContributorRow(c: c)
                         }
                     }
                 }
@@ -107,8 +106,9 @@ private struct ContributorRow: View {
                 Link(destination: url) {
                     Image(systemName: "link")
                         .imageScale(.medium)
-                        .foregroundStyle(.blue)
+                        .frame(width: 44, height: 44)
                 }
+                .accessibilityLabel("Открыть сайт \(c.name)")
             }
         }
         .padding(.vertical, 4)

@@ -34,7 +34,7 @@ jobs:
           device = candidates[0]
           print('Testing on', device['name'], device['udid'])
           with open(os.environ['GITHUB_ENV'], 'a') as out:
-              out.write('RADIO_SIMULATOR=' + device['udid'] + '\n')
+              print('RADIO_SIMULATOR=' + device['udid'], file=out)
           PY
       - name: Build and run unit and UI tests
         shell: bash
@@ -54,12 +54,28 @@ jobs:
           if [ -d TestResults.xcresult ]; then
             xcrun xcresulttool export attachments --path TestResults.xcresult --output-path screenshots || true
           fi
+      - name: Build Release for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build -project omFMPlayer.xcodeproj -scheme omFMPlayer \
+            -configuration Release -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ReleaseBuild CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee release-build.log
+          ditto -c -k --sequesterRsrc --keepParent \
+            ReleaseBuild/Build/Products/Release-iphonesimulator/omFMPlayer.app \
+            omFMPlayer-1.3.0-simulator.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ios-test-results
           path: |
             xcodebuild.log
+            release-build.log
             TestResults.xcresult
             screenshots
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omFMPlayer-simulator
+          path: omFMPlayer-1.3.0-simulator.zip
           retention-days: 14

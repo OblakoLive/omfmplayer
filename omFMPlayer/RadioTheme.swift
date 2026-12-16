@@ -121,7 +121,7 @@ struct OrangeButtonStyle: ButtonStyle {
             .background {
                 Circle()
                     .fill(LinearGradient(
-                        colors: [Color(red: 1, green: 0.54, blue: 0.29), Color(red: 0.95, green: 0.31, blue: 0.12)],
+                        colors: [Color(red: 1, green: 0.45, blue: 0.24), Color(red: 0.87, green: 0.29, blue: 0.11)],
                         startPoint: configuration.isPressed ? .bottomTrailing : .topLeading,
                         endPoint: configuration.isPressed ? .topLeading : .bottomTrailing
                     ))
