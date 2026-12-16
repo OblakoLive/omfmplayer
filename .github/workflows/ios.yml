@@ -16,10 +16,11 @@ concurrency:
 jobs:
   test:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Select available iPhone simulator
+        timeout-minutes: 4
         shell: bash
         run: |
           xcodebuild -version
@@ -30,36 +31,86 @@ jobs:
           candidates = [d for runtime, ds in devices.items() if 'iOS' in runtime for d in ds if d.get('isAvailable') and 'iPhone' in d['name']]
           if not candidates:
               raise SystemExit('No available iPhone simulator')
-          candidates.sort(key=lambda d: ('Pro' not in d['name'], d['name']), reverse=False)
+          candidates.sort(key=lambda d: (d['name'] != 'iPhone 16 Pro', d['name']))
           device = candidates[0]
           print('Testing on', device['name'], device['udid'])
           with open(os.environ['GITHUB_ENV'], 'a') as out:
               print('RADIO_SIMULATOR=' + device['udid'], file=out)
           PY
-      - name: Build and run unit and UI tests
-        shell: bash
+      - name: Boot simulator
+        timeout-minutes: 5
+        run: |
+          xcrun simctl boot "$RADIO_SIMULATOR" || true
+          xcrun simctl bootstatus "$RADIO_SIMULATOR" -b
+          xcrun simctl status_bar "$RADIO_SIMULATOR" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState charged --batteryLevel 100
+      - name: Build app and test runners
+        timeout-minutes: 8
         run: |
           set -o pipefail
-          xcodebuild test \
-            -project omFMPlayer.xcodeproj \
-            -scheme omFMPlayer \
+          xcodebuild build-for-testing \
+            -project omFMPlayer.xcodeproj -scheme omFMPlayer \
             -destination "platform=iOS Simulator,id=$RADIO_SIMULATOR" \
-            -parallel-testing-enabled NO \
-            -resultBundlePath TestResults.xcresult \
-            CODE_SIGNING_ALLOWED=NO \
+            -destination-timeout 60 -derivedDataPath NativeBuild \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             2>&1 | tee xcodebuild.log
-      - name: Export screenshots
+      - name: Capture native theme screenshots
+        timeout-minutes: 4
+        run: |
+          mkdir -p native-screenshots
+          xcrun simctl install "$RADIO_SIMULATOR" NativeBuild/Build/Products/Debug-iphonesimulator/omFMPlayer.app
+          for theme in dark light; do
+            xcrun simctl ui "$RADIO_SIMULATOR" appearance "$theme"
+            xcrun simctl launch --terminate-running-process "$RADIO_SIMULATOR" com.nautilus.omFMPlayer --uitesting -appearance system -lastStationID rock
+            sleep 3
+            xcrun simctl io "$RADIO_SIMULATOR" screenshot "native-screenshots/$theme-player.png"
+            xcrun simctl launch --terminate-running-process "$RADIO_SIMULATOR" com.nautilus.omFMPlayer --uitesting --catalog-preview -appearance system -lastStationID rock
+            sleep 3
+            xcrun simctl io "$RADIO_SIMULATOR" screenshot "native-screenshots/$theme-stations.png"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-theme-screenshots
+          path: native-screenshots
+          retention-days: 14
+      - name: Run unit tests
+        timeout-minutes: 8
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project omFMPlayer.xcodeproj -scheme omFMPlayer \
+            -destination "platform=iOS Simulator,id=$RADIO_SIMULATOR" \
+            -destination-timeout 60 -derivedDataPath NativeBuild \
+            -only-testing:omFMPlayerTests -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 60 \
+            -maximum-test-execution-time-allowance 120 \
+            -resultBundlePath UnitResults.xcresult \
+            2>&1 | tee unit-tests.log
+      - name: Run interface tests
+        timeout-minutes: 8
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project omFMPlayer.xcodeproj -scheme omFMPlayer \
+            -destination "platform=iOS Simulator,id=$RADIO_SIMULATOR" \
+            -destination-timeout 60 -derivedDataPath NativeBuild \
+            -only-testing:omFMPlayerUITests -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 90 \
+            -maximum-test-execution-time-allowance 120 \
+            -resultBundlePath UIResults.xcresult \
+            2>&1 | tee ui-tests.log
+      - name: Export test screenshots
         if: always()
         run: |
-          if [ -d TestResults.xcresult ]; then
-            xcrun xcresulttool export attachments --path TestResults.xcresult --output-path screenshots || true
+          if [ -d UIResults.xcresult ]; then
+            xcrun xcresulttool export attachments --path UIResults.xcresult --output-path screenshots || true
           fi
       - name: Build Release for the simulator
+        timeout-minutes: 8
         run: |
           set -o pipefail
           xcodebuild build -project omFMPlayer.xcodeproj -scheme omFMPlayer \
             -configuration Release -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath ReleaseBuild CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath ReleaseBuild CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             2>&1 | tee release-build.log
           ditto -c -k --sequesterRsrc --keepParent \
             ReleaseBuild/Build/Products/Release-iphonesimulator/omFMPlayer.app \
@@ -70,8 +121,11 @@ jobs:
           name: ios-test-results
           path: |
             xcodebuild.log
+            unit-tests.log
+            ui-tests.log
             release-build.log
-            TestResults.xcresult
+            UnitResults.xcresult
+            UIResults.xcresult
             screenshots
           retention-days: 14
       - uses: actions/upload-artifact@v4

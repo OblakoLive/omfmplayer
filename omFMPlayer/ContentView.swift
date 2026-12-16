@@ -30,11 +30,11 @@ struct ContentView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
                         header
-                        Spacer(minLength: 24)
-                        PlaybackBadge().padding(.bottom, 24)
+                        Spacer(minLength: 16)
+                        PlaybackBadge().padding(.bottom, 20)
                         ArtworkDisc(side: artworkSide(in: geometry.size))
-                        trackInformation.padding(.top, 28)
-                        PlaybackControls().padding(.top, 30)
+                        trackInformation.padding(.top, 24)
+                        PlaybackControls().padding(.top, 24)
                         if radio.playbackState == .failed {
                             Text("Не удалось подключиться. Нажмите воспроизведение, чтобы попробовать ещё раз.")
                                 .font(.footnote)
@@ -43,7 +43,7 @@ struct ContentView: View {
                                 .padding(.top, 20)
                                 .accessibilityIdentifier("playback-error")
                         }
-                        Spacer(minLength: 28)
+                        Spacer(minLength: 16)
                     }
                     .padding(.horizontal, 28)
                     .padding(.top, 12)
@@ -67,10 +67,19 @@ struct ContentView: View {
             .sheet(isPresented: $showSettings) { RadioSettingsView() }
         }
         .tint(palette.accentText)
+        #if DEBUG
+        .onAppear {
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("--uitesting") && arguments.contains("--catalog-preview") {
+                showStations = true
+            }
+        }
+        #endif
     }
 
     private func artworkSide(in size: CGSize) -> CGFloat {
-        let limit: CGFloat = typeSize.isAccessibilitySize ? 196 : (size.height < 620 ? 226 : 278)
+        // Reserve room for readable labels and the full control row before sizing artwork.
+        let limit: CGFloat = typeSize.isAccessibilitySize ? 196 : min(278, size.height - 442)
         return max(160, min(limit, size.width - 88))
     }
 
