@@ -19,7 +19,8 @@ private let thanks: [Contributor] = [
 ]
 
 struct CreditsView: View {
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    private var palette: RadioPalette { RadioPalette(scheme) }
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
@@ -28,15 +29,14 @@ struct CreditsView: View {
     }
 
     var body: some View {
-        NavigationStack {
             List {
                 Section {
                     HStack(spacing: 16) {
-                        Image(uiImage: UIImage(named: "AppIcon") ?? UIImage())
-                            .resizable()
+                        Image(systemName: "antenna.radiowaves.left.and.right")
+                            .font(.system(size: 26, weight: .light))
+                            .foregroundStyle(palette.accentText)
                             .frame(width: 56, height: 56)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(.secondary.opacity(0.2)))
+                            .softSurface(radius: 15)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("omFM Radio")
                                 .font(.title3).bold()
@@ -49,14 +49,14 @@ struct CreditsView: View {
 
                 Section("Команда") {
                     ForEach(coreTeam) { c in
-                        ContributorRow(c: c)     // ← добавили c:
+                        ContributorRow(c: c)
                     }
                 }
 
                 if !thanks.isEmpty {
                     Section("Спасибо") {
                         ForEach(thanks) { c in
-                            ContributorRow(c: c) // ← добавили c:
+                            ContributorRow(c: c)
                         }
                     }
                 }
@@ -69,13 +69,12 @@ struct CreditsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { RadioBackground() }
+            .foregroundStyle(palette.text)
             .navigationTitle("О приложении")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Готово") { dismiss() }
-                }
-            }
-        }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
     }
 }
 
@@ -107,8 +106,9 @@ private struct ContributorRow: View {
                 Link(destination: url) {
                     Image(systemName: "link")
                         .imageScale(.medium)
-                        .foregroundStyle(.blue)
+                        .frame(width: 44, height: 44)
                 }
+                .accessibilityLabel("Открыть сайт \(c.name)")
             }
         }
         .padding(.vertical, 4)

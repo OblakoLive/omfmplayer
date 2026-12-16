@@ -1,124 +1,52 @@
-# omFMPlayer iOS
+# omFM Radio for iOS
 
-A native iOS player for omFM HLS radio. Built with SwiftUI and AVPlayer, targeting iOS 15+.
-It supports background playback, artist/track metadata, artwork, AirPlay, and a mini-player.
+A native SwiftUI radio player for nine omFM stations, with background audio, lock screen metadata and AirPlay.
 
-## Quick start
+## 1.3.0 — Graphite and Light
 
-```bash
-git clone https://github.com/Oblakolive/omfmplayer.git
+- Circular artwork, subtle surface gradients, tactile controls and a station catalog with a persistent mini-player.
+- System, Light and Graphite appearance options, remembered between launches.
+- Native San Francisco typography through iOS system fonts; no font files bundled.
+- Dynamic Type, named VoiceOver controls, increased contrast and Reduce Motion support.
+- Explicit paused, connecting, playing and failed states. Two automatic reconnection attempts; play retries after a final failure.
+- Track metadata survives pause. Switching stations clears old track data and rejects late metadata/artwork from the previous stream.
+
+The side buttons switch stations. This is live radio, with no track seeking or invented progress.
+
+## Build
+
+The current project targets **iOS 18.5+** and requires **Xcode 16.4+** with a compatible iOS SDK. Supports iPhone and iPad.
+
+```sh
+git clone https://github.com/OblakoLive/omfmplayer.git
 cd omfmplayer
 open omFMPlayer.xcodeproj
 ```
 
-Then in Xcode:
+Use the shared `omFMPlayer` scheme. Simulator builds need no signing. For a physical device, select your own development team and unique bundle identifier.
 
-1. Open Target → **Signing & Capabilities** and select your **Team**.
-2. Change the **Bundle Identifier** to a unique value (for example `com.yourname.omfmplayer`).
-3. Make sure **Background Modes → Audio, AirPlay, and Picture in Picture** is enabled.
-4. Press ▶︎ to run on a simulator or a connected device.
+GitHub Releases distribute source code. A signed `.ipa`, TestFlight or App Store delivery requires a separate macOS build and Apple signing configuration.
 
-> A paid Apple Developer subscription is not required for local testing with a free Apple ID, but the development signature must be renewed periodically.
+## Stations and assets
 
-## What's inside
+omFM Main, Rock, Ashes, Coma, Terra, Core, Chill, Café de Paris and Noir. Stream URLs and descriptions are in `omFMPlayer/Station.swift`. Station images are in the root `Assets.xcassets`; app icons are in `omFMPlayer/Assets.xcassets`.
 
-* **SwiftUI** interface with a bottom mini-player.
-* **AVPlayer** for HLS streams.
-* **Now Playing** metadata through `MPNowPlayingInfoCenter`.
-* **Metadata parsing** from the stream, including artist — track formatting when needed.
-* **Artwork** from stream metadata or an external search when available.
-* **AirPlay** through the system `MPVolumeView` button.
+`RadioTheme.swift` defines both palettes, surface treatments and button feedback. `ContentView.swift` contains the player and catalog. `RadioSettingsView.swift` handles appearance. `RadioPlayer.swift` owns playback and metadata.
 
-## Supported iOS versions and devices
+## Validation
 
-* Minimum **iOS 15.0**.
-* iPhone and iOS Simulator targets supported by the project configuration.
-* CarPlay support is planned and requires the appropriate Apple entitlement.
+The iOS workflow builds and runs unit/UI tests on an available iPhone Simulator. Its artifact contains the test result bundle, build log and theme screenshots.
 
-## Streams
-
-Stream URLs are configured in `Station.swift` and currently include:
-
-| Station | HLS stream |
-|---|---|
-| omFM Main | `https://hls.omfm.ru/omfm/stream.m3u8` |
-| Rock | `https://radio.omfm.ru/hls/radio/live.m3u8` |
-| Ashes | `https://radio.omfm.ru/hls/ashes/live.m3u8` |
-| Coma | `https://radio.omfm.ru/hls/coma/live.m3u8` |
-| Terra | `https://radio.omfm.ru/hls/terra/live.m3u8` |
-| Core | `https://radio.omfm.ru/hls/core/live.m3u8` |
-| Chill | `https://radio.omfm.ru/hls/chill/live.m3u8` |
-| Café de Paris | `https://hls.omfm.ru/cdp/cdp.m3u8` |
-| Noir | `https://radio.omfm.ru/hls/noir/live.m3u8` |
-
-The stream list and URLs were synchronized with the current stream list published on omFM.ru.
-
-## Station artwork
-
-Station images are stored in `Assets.xcassets` using the corresponding image-set names. Replace the images while keeping the existing names if you want to change the station artwork.
-
-Current bundled station artwork includes `station_main`, `station_rock`, `station_coma`, `station_terra`, `station_core`, `station_chill`, and `station_cdp`.
-
-No separate Ashes or Noir station artwork is bundled yet; those cards use the built-in fallback UI rather than invented images.
-
-## Track artwork
-
-The artwork logic is implemented in `RadioPlayer.swift` and `ArtworkService.swift`:
-
-1. Try to extract artwork from stream metadata (ID3/iTunes/QuickTime).
-2. If unavailable, use artist and track information to search for artwork when supported.
-3. Publish the resulting image so the UI can display it.
-
-## AirPlay
-
-The AirPlay button wraps `MPVolumeView` in `ContentView.swift`. No additional configuration is required beyond the app's audio capabilities.
-
-## Background playback and headsets
-
-Background playback requires the **Background Modes → Audio** capability. System playback controls are handled through `MPRemoteCommandCenter`.
-
-## CarPlay (planned)
-
-CarPlay integration requires an Apple-issued entitlement. The intended implementation can use `CPNowPlayingTemplate` and, optionally, `CPListTemplate` for station selection.
-
-## Localization
-
-The primary locale is **Russian (ru)**. UI strings currently live in the SwiftUI code and can be moved to `Localizable.strings` if additional localization is needed.
-
-## Building an .ipa (optional)
-
-Use **Product → Archive → Distribute App → Development → Export** in Xcode.
-For wider distribution, use TestFlight or the App Store through App Store Connect.
-
-## Testing and release
-
-* **TestFlight** and **App Store** distribution require membership in the Apple Developer Program.
-* App Store Connect requires the appropriate app metadata, screenshots, icon assets, privacy information, and rights to distributed content.
-
-## Troubleshooting
-
-* **Background playback does not work** — check Background Modes and make sure the player object remains alive for the lifetime of playback.
-* **Artist — track metadata is missing** — the stream may not provide metadata or may use an unsupported format.
-* **App icon appearance** — icon presentation can also be affected by iOS Home Screen appearance settings.
-
-## Repository commands
-
-```bash
-git add .
-git commit -m "Update"
-git push
+```sh
+xcodebuild test -project omFMPlayer.xcodeproj -scheme omFMPlayer \
+  -destination 'platform=iOS Simulator,name=iPhone 16 Pro' \
+  CODE_SIGNING_ALLOWED=NO
 ```
 
-## License
+Replace the simulator name with one installed on your Mac. Automated tests avoid live streams. Live audio, Bluetooth, AirPlay and background behavior still require a physical-device check.
 
-MIT — see `LICENSE`.
+## Data and licensing
 
-## Credits and contact
+Audio and metadata come from station servers. Missing artwork may be looked up with iTunes Search using the track and artist. Music and images belong to their owners. Code is provided under the [MIT license](LICENSE).
 
-* Author/coordinator: **oblakolive**
-* Contributors, design, and music credits are listed in the **Credits** screen inside the app.
-
-## Documentation
-
-* [Русская версия README](README.md)
-* [Changelog](CHANGELOG.md)
+iOS app by [NAUTILUS / OblakoLive](https://oblakolive.ru). Full team credits are available in the app.

@@ -1,41 +1,96 @@
-//
-//  omFMPlayerUITests.swift
-//  omFMPlayerUITests
-//
-//  Created by Georgy Pesko on 26.08.2025.
-//
-
 import XCTest
 
 final class omFMPlayerUITests: XCTestCase {
-
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
-        continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
+    override func setUpWithError() throws { continueAfterFailure = false }
 
     @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    private func launch(reset: Bool = true, largeText: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments = ["--uitesting"]
+        if reset { app.launchArguments.append("--uitesting-reset") }
+        if largeText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
         app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+        XCTAssertTrue(app.buttons["all-stations-button"].waitForExistence(timeout: 10))
+        return app
     }
 
     @MainActor
-    func testLaunchPerformance() throws {
-        // This measures how long it takes to launch your application.
-        measure(metrics: [XCTApplicationLaunchMetric()]) {
-            XCUIApplication().launch()
-        }
+    private func chooseTheme(_ theme: String, app: XCUIApplication) {
+        app.buttons["settings-button"].tap()
+        let option = app.buttons["appearance-\(theme)"]
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        option.tap()
+        app.buttons["settings-done"].tap()
+        XCTAssertTrue(app.buttons["all-stations-button"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func capture(_ name: String, app: XCUIApplication) {
+        let image = XCTAttachment(screenshot: app.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+
+    @MainActor
+    func testThemeAndStationSelectionPersistAcrossLaunches() {
+        let app = launch()
+        chooseTheme("dark", app: app)
+        app.buttons["next-station"].tap()
+        XCTAssertEqual(app.staticTexts["player-title"].label, "Rock")
+        capture("Graphite-player", app: app)
+
+        app.buttons["all-stations-button"].tap()
+        let rock = app.buttons["station-rock"]
+        XCTAssertTrue(rock.waitForExistence(timeout: 5))
+        XCTAssertEqual(rock.value as? String, "Выбрана")
+        capture("Graphite-stations", app: app)
+        app.buttons["station-ashes"].tap()
+        app.buttons["mini-player-open"].tap()
+        XCTAssertEqual(app.staticTexts["player-title"].label, "Ashes")
+        app.buttons["previous-station"].tap()
+        XCTAssertEqual(app.staticTexts["player-title"].label, "Rock")
+
+        chooseTheme("light", app: app)
+        capture("Light-player", app: app)
+        app.buttons["all-stations-button"].tap()
+        capture("Light-stations", app: app)
+        app.buttons["close-stations-button"].tap()
+        app.terminate()
+
+        let relaunched = launch(reset: false)
+        XCTAssertEqual(relaunched.staticTexts["player-title"].label, "Rock")
+        relaunched.buttons["settings-button"].tap()
+        XCTAssertTrue(relaunched.buttons["appearance-light"].waitForExistence(timeout: 5))
+        XCTAssertEqual(relaunched.buttons["appearance-light"].value as? String, "Выбрана")
+        capture("Appearance-settings", app: relaunched)
+    }
+
+    @MainActor
+    func testAccessibilityTextKeepsNavigationAndControlsReachable() {
+        let app = launch(largeText: true)
+        chooseTheme("dark", app: app)
+        app.swipeUp()
+        let next = app.buttons["next-station"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        if !next.isHittable { app.swipeUp() }
+        XCTAssertTrue(next.isHittable)
+        next.tap()
+        app.buttons["all-stations-button"].tap()
+        let close = app.buttons["close-stations-button"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        let miniPlayer = app.buttons["mini-player-open"]
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 5))
+        let hittable = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hittable == true"),
+            object: miniPlayer
+        )
+        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: 5), .completed)
+        capture("Graphite-accessibility-stations", app: app)
+        miniPlayer.tap()
+        XCTAssertTrue(app.buttons["all-stations-button"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["all-stations-button"].isHittable)
     }
 }
