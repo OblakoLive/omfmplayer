@@ -79,13 +79,21 @@ final class omFMPlayerUITests: XCTestCase {
         XCTAssertTrue(next.isHittable)
         next.tap()
         app.buttons["all-stations-button"].tap()
+        let miniPlayer = app.buttons["mini-player-open"]
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 10))
         let ashes = app.buttons["station-ashes"]
-        if !ashes.isHittable { app.swipeUp() }
+        if !ashes.isHittable { app.scrollViews.firstMatch.swipeUp() }
         XCTAssertTrue(ashes.isHittable)
         ashes.tap()
-        XCTAssertTrue(app.buttons["mini-player-open"].isHittable)
+        XCTAssertEqual(ashes.value as? String, "Выбрана")
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 5))
+        let hittable = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hittable == true"),
+            object: miniPlayer
+        )
+        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: 5), .completed)
         capture("Graphite-accessibility-stations", app: app)
-        app.buttons["mini-player-open"].tap()
+        miniPlayer.tap()
         XCTAssertTrue(app.buttons["all-stations-button"].isHittable)
     }
 }
