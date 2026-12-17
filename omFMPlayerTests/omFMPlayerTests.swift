@@ -47,6 +47,12 @@ struct RadioPlayerTests {
         #expect(radio.nowPlaying == "omFM Main")
     }
 
+    @Test func playbackStateDistinguishesAudioSessionFromStreamFailure() {
+        #expect(PlaybackState.failed(.audioSession).failure == .audioSession)
+        #expect(PlaybackState.failed(.stream).failure == .stream)
+        #expect(PlaybackState.connecting.failure == nil)
+    }
+
     @Test func playIntentAllowsPauseWhileConnecting() {
         let radio = RadioPlayer(preparePlayback: false, defaults: isolatedDefaults())
         radio.play()

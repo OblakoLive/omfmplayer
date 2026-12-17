@@ -35,8 +35,10 @@ struct ContentView: View {
                         ArtworkDisc(side: artworkSide(in: geometry.size))
                         trackInformation.padding(.top, 24)
                         PlaybackControls().padding(.top, 24)
-                        if radio.playbackState == .failed {
-                            Text("Не удалось подключиться. Нажмите воспроизведение, чтобы попробовать ещё раз.")
+                        if let failure = radio.playbackState.failure {
+                            Text(failure == .audioSession
+                                 ? "Не удалось запустить звук на iPhone. Нажмите воспроизведение, чтобы попробовать ещё раз."
+                                 : "Не удалось запустить поток станции. Нажмите воспроизведение, чтобы попробовать ещё раз.")
                                 .font(.footnote)
                                 .foregroundStyle(palette.secondary)
                                 .multilineTextAlignment(.center)
@@ -178,7 +180,8 @@ struct PlaybackBadge: View {
         case .paused: return "НА ПАУЗЕ"
         case .connecting: return "ПОДКЛЮЧАЕМСЯ"
         case .playing: return "ПРЯМОЙ ЭФИР"
-        case .failed: return "НЕТ СОЕДИНЕНИЯ"
+        case .failed(.stream): return "НЕТ СОЕДИНЕНИЯ"
+        case .failed(.audioSession): return "СБОЙ ЗВУКА"
         }
     }
     var body: some View {

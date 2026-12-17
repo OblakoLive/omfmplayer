@@ -14,10 +14,6 @@ private let coreTeam: [Contributor] = [
     .init(name: "Мы в IRC", role: "#omFM #usue at ircs://ircnet.ru:6689", link: nil, imageName: nil),
 ]
 
-private let thanks: [Contributor] = [
-    .init(name: "makarovvideo", role: "тестирование", link: nil, imageName: nil),
-]
-
 struct CreditsView: View {
     @Environment(\.colorScheme) private var scheme
     private var palette: RadioPalette { RadioPalette(scheme) }
@@ -50,14 +46,6 @@ struct CreditsView: View {
                 Section("Команда") {
                     ForEach(coreTeam) { c in
                         ContributorRow(c: c)
-                    }
-                }
-
-                if !thanks.isEmpty {
-                    Section("Спасибо") {
-                        ForEach(thanks) { c in
-                            ContributorRow(c: c)
-                        }
                     }
                 }
 

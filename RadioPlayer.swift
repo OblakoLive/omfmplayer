@@ -4,8 +4,17 @@ import AVFoundation
 import MediaPlayer
 import UIKit
 
+enum PlaybackFailure: Equatable {
+    case stream, audioSession
+}
+
 enum PlaybackState: Equatable {
-    case paused, connecting, playing, failed
+    case paused, connecting, playing, failed(PlaybackFailure)
+
+    var failure: PlaybackFailure? {
+        if case let .failed(reason) = self { return reason }
+        return nil
+    }
 }
 
 /// Stream metadata only. Station names are a presentation fallback, never a track.
@@ -149,7 +158,7 @@ final class RadioPlayer: NSObject, ObservableObject {
     func togglePlay() { isPlaying ? pause() : play() }
 
     func play() {
-        let needsNewItem = playbackState == .failed || player.currentItem?.status == .failed
+        let needsNewItem = playbackState.failure != nil || player.currentItem?.status == .failed
         isPlaying = true
         retryPolicy.reset()
         cancelRecovery()
@@ -163,10 +172,11 @@ final class RadioPlayer: NSObject, ObservableObject {
         guard preparePlayback else { refreshNowPlaying(); return }
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default, policy: .longFormAudio, options: [.allowAirPlay])
+            // Playback already supports AirPlay; only .playAndRecord accepts the explicit option.
+            try session.setCategory(.playback, mode: .default, policy: .longFormAudio, options: [])
             try session.setActive(true)
         } catch {
-            finishWithFailure()
+            finishWithFailure(.audioSession)
             return
         }
         if needsNewItem || player.currentItem == nil { replaceItem() }
@@ -268,7 +278,7 @@ final class RadioPlayer: NSObject, ObservableObject {
 
     private func refreshPlaybackState() {
         guard isPlaying else {
-            if playbackState != .failed { playbackState = .paused }
+            if playbackState.failure == nil { playbackState = .paused }
             refreshNowPlaying()
             return
         }
@@ -307,7 +317,7 @@ final class RadioPlayer: NSObject, ObservableObject {
         guard isPlaying, !isInterrupted, reconnectTask == nil else { return }
         connectionTimeoutTask?.cancel()
         connectionTimeoutTask = nil
-        guard let delay = retryPolicy.nextDelay() else { finishWithFailure(); return }
+        guard let delay = retryPolicy.nextDelay() else { finishWithFailure(.stream); return }
         playbackState = .connecting
         player.pause()
         refreshNowPlaying()
@@ -329,11 +339,11 @@ final class RadioPlayer: NSObject, ObservableObject {
         connectionTimeoutTask = nil
     }
 
-    private func finishWithFailure() {
+    private func finishWithFailure(_ reason: PlaybackFailure) {
         cancelRecovery()
         isPlaying = false // The next tap retries, instead of pausing an already failed stream.
         player.pause()
-        playbackState = .failed
+        playbackState = .failed(reason)
         refreshNowPlaying()
     }
 

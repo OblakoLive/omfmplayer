@@ -14,14 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: 99be915bd804d1bc2c29941cf5a4aa1cc4d30c6d
+          ref: ${{ github.sha }}
           persist-credentials: false
 
-      - name: Build the published source for iPhone, without signing
+      - name: Build this exact audio-session test revision for iPhone
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "99be915bd804d1bc2c29941cf5a4aa1cc4d30c6d"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           if [[ -d /Applications/Xcode_16.4.app ]]; then
             export DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer
           fi
@@ -29,15 +29,16 @@ jobs:
           xcodebuild build -quiet -project omFMPlayer.xcodeproj -scheme omFMPlayer \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/BuildOmFM" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CURRENT_PROJECT_VERSION=5 \
             DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY= CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
           mkdir Payload
           ditto "$RUNNER_TEMP/BuildOmFM/Build/Products/Release-iphoneos/omFMPlayer.app" Payload/omFMPlayer.app
-          /usr/bin/zip -qry "omFMPlayer-1.3.0-iphone-unsigned.ipa" Payload
+          /usr/bin/zip -qry "omFMPlayer-1.3.0-build5-iphone-unsigned.ipa" Payload
 
       - name: Verify iPhone platform, version, ZIP integrity and checksum
         shell: bash
         run: |
-          python3 - "omFMPlayer-1.3.0-iphone-unsigned.ipa" <<'PY'
+          python3 - "omFMPlayer-1.3.0-build5-iphone-unsigned.ipa" <<'PY'
           import hashlib, pathlib, plistlib, struct, sys, zipfile
 
           ipa = pathlib.Path(sys.argv[1])
@@ -49,7 +50,7 @@ jobs:
               assert not any(".." in n.split("/") or "_CodeSignature/" in n or n.endswith("embedded.mobileprovision") for n in names), "Unsafe path/signing data"
               p = plistlib.loads(z.read(root + "Info.plist"))
               expected = {"CFBundleIdentifier": "com.nautilus.omFMPlayer", "CFBundleExecutable": "omFMPlayer",
-                          "CFBundleShortVersionString": "1.3.0", "CFBundleVersion": "4",
+                          "CFBundleShortVersionString": "1.3.0", "CFBundleVersion": "5",
                           "MinimumOSVersion": "18.5", "CFBundleSupportedPlatforms": ["iPhoneOS"]}
               for k, v in expected.items():
                   assert p.get(k) == v, (k, p.get(k), v)
@@ -66,14 +67,49 @@ jobs:
                       versions.append(struct.unpack_from("<II", data, pos + 8))
                   pos += length
               assert pos == 32 + size and versions == [(2, 0x120500)], versions
-              print("Validated arm64 iPhoneOS, 18.5+, 1.3.0 (4), CRC and layout:", len(names), "entries")
+              print("Validated arm64 iPhoneOS, 18.5+, 1.3.0 (5), CRC and layout:", len(names), "entries")
           print(hashlib.sha256(ipa.read_bytes()).hexdigest(), ipa.name)
           PY
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: omFMPlayer-1.3.0-iphone-unsigned
-          path: omFMPlayer-1.3.0-iphone-unsigned.ipa
+          name: omFMPlayer-1.3.0-build5-iphone-unsigned
+          path: omFMPlayer-1.3.0-build5-iphone-unsigned.ipa
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
+
+  unit-tests:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Run unit tests on an available iPhone simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ -d /Applications/Xcode_16.4.app ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer
+          fi
+          simulator=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          phones = [d for runtime, ds in devices.items() if "iOS" in runtime
+                    for d in ds if d.get("isAvailable") and "iPhone" in d["name"]]
+          phones.sort(key=lambda d: (d["name"] != "iPhone 16 Pro", d["name"]))
+          if not phones:
+              raise SystemExit("No iPhone simulator")
+          print(phones[0]["udid"])
+          ')
+          xcrun simctl boot "$simulator" || true
+          xcrun simctl bootstatus "$simulator" -b
+          xcodebuild test -project omFMPlayer.xcodeproj -scheme omFMPlayer \
+            -destination "platform=iOS Simulator,id=$simulator" -destination-timeout 60 \
+            -derivedDataPath "$RUNNER_TEMP/BuildOmFMUnitTests" \
+            -only-testing:omFMPlayerTests -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
