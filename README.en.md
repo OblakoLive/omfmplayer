@@ -2,6 +2,8 @@
 
 A native SwiftUI radio player for nine omFM stations, with background audio, lock screen metadata and AirPlay.
 
+[Install omFM on an iPhone from Windows or macOS without Xcode (in Russian)](docs/INSTALL_WINDOWS.md). Use a device `.ipa`, not a simulator archive.
+
 ## 1.3.0 — Graphite and Light
 
 - Circular artwork, subtle surface gradients, tactile controls and a station catalog with a persistent mini-player.
@@ -25,7 +27,7 @@ open omFMPlayer.xcodeproj
 
 Use the shared `omFMPlayer` scheme. Simulator builds need no signing. For a physical device, select your own development team and unique bundle identifier.
 
-GitHub Releases distribute source code. A signed `.ipa`, TestFlight or App Store delivery requires a separate macOS build and Apple signing configuration.
+[Release v1.3.0](https://github.com/OblakoLive/omfmplayer/releases/tag/v1.3.0) includes source code and a simulator build. To install on a physical iPhone from Windows, use a separate device IPA and sign it with Sideloadly.
 
 ## Stations and assets
 
