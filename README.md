@@ -2,7 +2,9 @@
 
 Нативное приложение для девяти радиостанций omFM. SwiftUI, AVPlayer, фоновое воспроизведение и AirPlay.
 
-**[Установка на iPhone с Windows или macOS без Xcode](docs/INSTALL_WINDOWS.md)** · iOS 18.5+, Sideloadly и файл `.ipa` для телефона.
+**[Скачать omFM для iPhone (.ipa, 8,9 МБ)](https://github.com/OblakoLive/omfmplayer/releases/download/v1.3.0-iphone-beta.5/omFMPlayer-1.3.0-build5-iphone-unsigned.ipa)** · [Установка с Windows или Mac без Xcode](docs/INSTALL_WINDOWS.md)
+
+[Предварительная версия 1.3.0, сборка 5](https://github.com/OblakoLive/omfmplayer/releases/tag/v1.3.0-iphone-beta.5) для iOS 18.5 и новее. Для установки подпишите файл через Sideloadly со своим Аккаунтом Apple. С бесплатной учётной записью подпись нужно обновлять каждые 7 дней.
 
 ## Версия 1.3.0 — светлая и графитовая темы
 
@@ -17,7 +19,7 @@
 
 Это прямой эфир: кнопки по бокам переключают станции, перемотки и длительности трека нет.
 
-## Сборка в Xcode на Mac
+## Для разработчиков: сборка в Xcode на Mac
 
 Текущая конфигурация проекта требует **iOS 18.5+** и **Xcode 16.4+** с соответствующим iOS SDK. Поддерживаются iPhone и iPad.
 
@@ -32,7 +34,7 @@ open omFMPlayer.xcodeproj
 3. Для своего iPhone выберите свою Team в Signing & Capabilities и уникальный Bundle Identifier.
 4. Для распространения через TestFlight или App Store нужна соответствующая настройка Apple Developer и подписи.
 
-В [релизе v1.3.0](https://github.com/OblakoLive/omfmplayer/releases/tag/v1.3.0) есть исходники и сборка для симулятора. Для настоящего iPhone нужен отдельный файл `.ipa`, который можно [подписать и установить с Windows](docs/INSTALL_WINDOWS.md).
+Архив из [релиза v1.3.0](https://github.com/OblakoLive/omfmplayer/releases/tag/v1.3.0) предназначен для симулятора. Для установки готового приложения на iPhone используйте ссылку на `.ipa` в начале страницы.
 
 ## Станции
 

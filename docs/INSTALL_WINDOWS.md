@@ -1,42 +1,37 @@
-# Как установить omFM на iPhone с компьютера на Windows
+# Как установить omFM на iPhone с Windows или macOS
 
-Для установки с Windows не нужны ни Mac, ни Xcode. Для установки понадобятся **iPhone с iOS 18.5 или новее**, ПК с Windows, USB-кабель с передачей данных и ваш Аккаунт Apple. Установку и воспроизведение эфира проверили на Windows 11 и iPhone 15 со сборкой 1.3.0 (5).
+Для готового приложения Xcode не нужен. Вам понадобятся компьютер с Windows или macOS, **iPhone с iOS 18.5 или новее**, USB-кабель с передачей данных и ваш Аккаунт Apple. Установку через Windows 11 и воспроизведение эфира проверили на iPhone 15.
 
 ## 1. Получите файл для iPhone
 
-Если автор уже передал вам файл `omFMPlayer-1.3.0-build5-iphone-unsigned.ipa`, переходите к шагу 2. Сохраните его на ПК: он пригодится для повторной подписи.
+**[Скачать omFM 1.3.0 для iPhone, сборка 5 (.ipa, 8,9 МБ)](https://github.com/OblakoLive/omfmplayer/releases/download/v1.3.0-iphone-beta.5/omFMPlayer-1.3.0-build5-iphone-unsigned.ipa)**
 
-Сначала проверьте раздел [Releases](https://github.com/OblakoLive/omfmplayer/releases). Если в **Assets** есть сборка для iPhone, скачайте файл с расширением `.ipa` на ПК. Его не нужно распаковывать. Пометка `unsigned` означает, что при установке Sideloadly подпишет приложение с помощью вашего Аккаунта Apple.
+Сохраните файл на компьютере, не распаковывайте его. Это тот же файл, что в разделе **Assets** на [странице предварительного выпуска](https://github.com/OblakoLive/omfmplayer/releases/tag/v1.3.0-iphone-beta.5). Для скачивания не нужно входить в GitHub. Если вы уже получили этот файл от автора, переходите к шагу 2.
 
-В [релизе v1.3.0](https://github.com/OblakoLive/omfmplayer/releases/tag/v1.3.0) нет установочного файла для телефона. Архив `omFMPlayer-1.3.0-simulator.zip` предназначен для симулятора, а в **Source code** лежат исходники.
-
-<details>
-<summary>Если файла нет в Releases: временная копия в GitHub Actions</summary>
-
-1. Войдите в GitHub и откройте [тестовую сборку № 5 в GitHub Actions](https://github.com/OblakoLive/omfmplayer/actions/runs/49941448350).
-2. Внизу страницы, в разделе **Artifacts**, нажмите **omFMPlayer-1.3.0-build5-iphone-unsigned**. [Скачать архив](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) можно только после входа в GitHub.
-3. Распакуйте скачанный ZIP один раз. Внутри лежит файл `.ipa`. Сам файл `.ipa` распаковывать не нужно.
-
-**Если архив уже недоступен и в Releases нет IPA**, попросите у автора свежий `.ipa` для iPhone. GitHub хранит этот архив одни сутки после сборки. Срок хранения первого архива: до 18 декабря 2026 года, 03:29 по Москве. На уже скачанный файл это не влияет.
-
-</details>
+Пометка `unsigned` означает, что при установке Sideloadly подпишет приложение с помощью вашего Аккаунта Apple. Открыть файл прямо на iPhone и установить приложение одним нажатием не получится. Архивы `omFMPlayer-1.3.0-simulator.zip` и **Source code** для этого не подходят.
 
 <details>
 <summary>Как проверить скачанный файл</summary>
 
-Откройте PowerShell в папке с файлом `.ipa` и выполните:
+В Windows откройте PowerShell в папке с файлом `.ipa` и выполните:
 
 ```powershell
 Get-FileHash .\omFMPlayer-1.3.0-build5-iphone-unsigned.ipa -Algorithm SHA256
 ```
 
-SHA-256 исходного `.ipa` из [первой сборки этого коммита](https://github.com/OblakoLive/omfmplayer/actions/runs/49941448350/job/153930267949), до подписания:
+В macOS откройте Терминал в папке с файлом и выполните:
+
+```sh
+shasum -a 256 omFMPlayer-1.3.0-build5-iphone-unsigned.ipa
+```
+
+Ожидаемая [сумма SHA-256](https://github.com/OblakoLive/omfmplayer/releases/download/v1.3.0-iphone-beta.5/SHA256SUMS.txt) для сборки 5 до подписи:
 
 ```text
 9dccf7c39d721577f50a41add0d314970264a5af36faf9f33680567c1f5d57b5
 ```
 
-Если сумма отличается, проверьте источник и номер сборки перед установкой. У заново собранного файла сумма может быть другой.
+Регистр букв не важен. Если цифры или буквы отличаются, не устанавливайте этот файл. Скачайте его заново со страницы выпуска.
 
 </details>
 
@@ -44,7 +39,7 @@ SHA-256 исходного `.ipa` из [первой сборки этого к�
 
 **Windows**
 
-1. Откройте [сайт Sideloadly](https://sideloadly.io/) на ПК и выберите **Windows**. В окне **Before you install** есть ссылки на **Web iTunes 64-bit** для 64-разрядной Windows и **Web iCloud**. Для Sideloadly нужны настольные версии этих программ, не версии из Microsoft Store. Если они уже установлены из Store, сначала ознакомьтесь с указаниями в этом окне.
+1. Откройте [сайт Sideloadly](https://sideloadly.io/) на ПК и выберите **Windows**. В окне **Before you install** есть ссылки на **Web iTunes 64-bit** для 64-разрядной Windows и **Web iCloud**. Для Sideloadly нужны настольные версии этих программ, не версии из Microsoft Store. Если установлены версии из Store, перед заменой убедитесь, что все нужные данные iCloud синхронизированы, и следуйте указаниям в этом окне.
 2. Установите нужные компоненты и Sideloadly. Подключите iPhone по USB и разблокируйте его.
 3. Если iTunes запрашивает доступ, нажмите **Продолжить**. На своём iPhone подтвердите [«Доверять этому компьютеру?»](https://support.apple.com/ru-ru/109054) и введите код-пароль на телефоне. Если вы уже доверяли этому ПК, запрос может не появиться. Предложение iTunes обновить iOS можно отменить, если на телефоне уже есть iOS 18.5 или новее.
 
@@ -56,7 +51,7 @@ SHA-256 исходного `.ipa` из [первой сборки этого к�
 
 1. Откройте Sideloadly и убедитесь, что в поле **iDevice** выбран ваш iPhone.
 2. Перетащите файл `.ipa` в окно программы. В поле **Apple ID** укажите адрес своего Аккаунта Apple и нажмите **Start**.
-3. Sideloadly не принадлежит Apple. Если вы доверяете программе, пройдите авторизацию на своём компьютере. Не отправляйте пароль и код подтверждения автору приложения и не публикуйте их на GitHub.
+3. Sideloadly не принадлежит Apple. Если вы доверяете программе, пройдите авторизацию на своём компьютере. Никому не передавайте пароль и код подтверждения.
 4. Дождитесь сообщения **Done** и появления значка omFM на iPhone. До этого не отсоединяйте кабель.
 
 ## 4. Первый запуск
@@ -71,13 +66,11 @@ SHA-256 исходного `.ipa` из [первой сборки этого к�
 
 ## Если Sideloadly не видит iPhone
 
-Сначала попробуйте другой USB-порт и другой [кабель с передачей данных](https://support.apple.com/ru-ru/108643). Зарядка ещё не означает, что по кабелю передаются данные. При проверке omFM помогла именно замена кабеля. Затем разблокируйте iPhone, проверьте, видит ли его iTunes, и заново откройте Sideloadly. Если в iTunes телефона тоже нет, в Windows проверьте версии компонентов из шага 2 и [рекомендации Sideloadly](https://sideloadly.io/faq).
+Сначала попробуйте другой USB-порт и другой [кабель с передачей данных](https://support.apple.com/ru-ru/108643). Зарядка ещё не означает, что по кабелю передаются данные. При проверке omFM помогла именно замена кабеля. Затем разблокируйте iPhone, проверьте, видит ли его iTunes на Windows или Finder на Mac, и заново откройте Sideloadly. Если в iTunes на Windows телефона тоже нет, проверьте версии компонентов из шага 2 и [рекомендации Sideloadly](https://sideloadly.io/faq).
 
 <details>
-<summary>Для участников проекта: как заново получить IPA без собственного Mac</summary>
+<summary>Для разработчиков: откуда взялась сборка 5</summary>
 
-При наличии прав на запись откройте [запуск сборки № 5](https://github.com/OblakoLive/omfmplayer/actions/runs/49941448350) и выберите **Re-run all jobs → Re-run jobs**. [GitHub позволяет повторить запуск в течение 30 дней с первой попытки](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs). Дождитесь успешного завершения задания **package** и скачайте новый архив из **Artifacts**.
-
-Сборка выполняется на macOS в GitHub Actions из [коммита 57af81d](https://github.com/OblakoLive/omfmplayer/commit/57af81dec6a0047051676763bfcd9c41c427e15e) с исправлением звука. [Этот процесс](https://github.com/OblakoLive/omfmplayer/blob/57af81dec6a0047051676763bfcd9c41c427e15e/.github/workflows/omfm-iphone.yml) запускается при отправке изменений в ветку `ci/omfm-130-iphone-99be915`. Кнопки **Run workflow** для него нет. Обычная проверка `iOS build and tests` собирает приложение для симулятора и не создаёт IPA для телефона.
+Это [сборка GitHub Actions](https://github.com/OblakoLive/omfmplayer/actions/runs/49941448350) из [коммита 57af81d](https://github.com/OblakoLive/omfmplayer/commit/57af81dec6a0047051676763bfcd9c41c427e15e) с исправлением звука. Подготовленный на macOS файл `.ipa` для `iphoneos` (arm64) перенесён в Releases без пересборки. В отличие от временного архива Actions, ссылка на файл в Releases не ограничена одними сутками. Контрольная сумма совпадает с [исходной](https://github.com/OblakoLive/omfmplayer/actions/runs/49941448350/job/153930267949).
 
 </details>
